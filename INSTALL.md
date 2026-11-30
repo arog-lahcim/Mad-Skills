@@ -258,6 +258,20 @@ that path was skipped):
 <If MCP ran: include the MCP install table and connection/verification notes from those skills.>
 ```
 
+## Optional — Mad Rules (after skills)
+
+Rules (`.mdc`) are **not** part of this repository. After skills install, the user
+may want harness rules:
+
+```text
+Install Mad Rules from https://github.com/arog-lahcim/mad-rules — fetch
+https://raw.githubusercontent.com/arog-lahcim/mad-rules/main/INSTALL.md and
+follow it interactively.
+```
+
+If they use a private **agents-config** overlay, follow that repo's INSTALL after
+Mad Rules.
+
 ## Do not
 
 - Create a `mad-install` skill or put this guide under a `SKILL.md`

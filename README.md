@@ -36,6 +36,23 @@ follow it interactively.
 The agent loads and follows [INSTALL.md](INSTALL.md) (interactive: host choice,
 skills install, and/or MCP).
 
+## Rules (Mad Rules)
+
+Always-on **rules** (`.mdc` for Cursor / OpenCode `instructions`) live in a
+separate repository — not in Mad Skills.
+
+Install with an agent:
+
+```text
+Install Mad Rules from https://github.com/arog-lahcim/mad-rules — fetch
+https://raw.githubusercontent.com/arog-lahcim/mad-rules/main/INSTALL.md and
+follow it interactively.
+```
+
+See [mad-rules](https://github.com/arog-lahcim/mad-rules) for the rule list and
+`scripts/install-rules.sh`. Optional private overlay and stack install:
+`agents-config` (if you have access).
+
 ## Agent Skills catalogs
 
 Several hosts load skills from **catalog directories**. In that layout each skill is
