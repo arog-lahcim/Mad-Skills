@@ -71,7 +71,7 @@ Examples: `Code review inbox — 3 GitLab MRs`, `Code review inbox — mentions 
 
 - Open PRs with `review-requested:@me` (or the authenticated login).
 
-For each item capture: project, IID/number, title, URL, state (`opened` / `merged`), author, assignee(s), action type (`review_requested` / `mentioned`), and for mentions the discussion URL / note id.
+For each item capture: project, IID/number, title, URL, state (`opened` / `merged`), author, assignee(s), action type (`review_requested` / `mentioned`), and for mentions the discussion URL / note id. Also record whether the project is **archived** (see [Filters](#3-filters)) — if it is, drop the item silently; it is treated as if it did not exist.
 
 Skip already-handled noise: snoozed todos the user did not ask to clear, and todos whose only target is a fully resolved thread with nothing left to answer — unless the user asked for a full inbox dump.
 
@@ -79,6 +79,7 @@ Skip already-handled noise: snoozed todos the user did not ask to clear, and tod
 
 - **Default:** include human-authored review requests and @-mentions that ask a question or need a decision.
 - **Ignore Dependabot / Renovate / similar bot dependency PRs** unless the user explicitly wants them.
+- **Skip requests in archived projects.** Nothing can be commented on there (GitLab archived projects are read-only: no notes, drafts, or reviews), so any MR/PR in an archived project can be skipped outright — no draft review, no reply draft, no ticket digging. Detect via `glab` (`archived: true` in the project payload) or `gh` (`isArchived`). Skip such items **silently**: treat them as if they did not exist. Do not mention them in the listing or the summary, and do not report them as filtered out.
 - Honor extra exclusions from the user (e.g. skip a project, skip merged MRs except open mention threads).
 
 If the user only asked "what awaits me", stop after listing filtered items (with author; assignee only when different from author) and wait — do not start drafts until they ask to process.
@@ -89,7 +90,7 @@ If the user only asked "what awaits me", stop after listing filtered items (with
 | --- | --- | --- |
 | **Review** | Open MR/PR, user requested as reviewer, review incomplete | Run `mad-draft-code-review` |
 | **Reply** | Open thread @-mention / question awaiting the user (MR may already be merged) | Draft unpublished reply on that discussion; do not re-review the whole diff unless asked |
-| **Skip** | Bot-only dependency bumps (after filter), or nothing actionable left | Omit from processing; mention briefly in the summary if they were filtered |
+| **Skip** | Bot-only dependency bumps (after filter), items in archived projects (read-only, nothing can be commented; dropped silently), or nothing actionable left | Omit from processing; mention briefly in the summary if they were filtered (archived-project items: never mention) |
 
 ### 5. Process in parallel
 
@@ -127,12 +128,14 @@ When listing without processing, keep it short:
 - Group by platform
 - One bullet per item: title link, author (assignee if different), why it awaits reaction (`review`, `mention`), age or created date if useful
 - Call out merged MRs that still have an open question thread
+- Never mention items in archived projects — they are treated as absent
 
 ## Checklist before finishing
 
 - [ ] Inbox chat title set; per-MR draft-review passes in this thread were told not to call `rename_chat`
 - [ ] Current user identified on each platform used
 - [ ] Bot dependency PRs filtered unless requested
+- [ ] Items in archived projects dropped silently (not listed, not reported as filtered)
 - [ ] Reviews and reply-needed mentions classified separately
 - [ ] Parallelism used when 2+ items were processed
 - [ ] Each review followed `mad-draft-code-review` (ticket + referenced docs)
