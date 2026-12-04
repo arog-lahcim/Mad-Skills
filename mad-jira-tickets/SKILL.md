@@ -1,13 +1,13 @@
 ---
 name: mad-jira-tickets
-description: Create and update Jira tickets with action-verb summaries and ADF descriptions (user story for Stories/Tasks; flexible bug layout with Evidence; References; Acceptance Criteria); set Blocks links and Rank order via REST; post formatted comments as ADF. Use when creating, updating, or reformatting Jira issues (including Bugs), writing ticket descriptions or comments, linking dependencies, ranking backlog order, or submitting descriptions or comments via the Jira Cloud REST API.
+description: Create and update Jira tickets with action-verb summaries and ADF descriptions (user story for Stories/Tasks; contract examples, a gap list, and a diagram when a data shape or pipeline changes; flexible bug layout with Evidence; References; Acceptance Criteria); set Blocks links and Rank order via REST; post formatted comments as ADF. Use when creating, updating, or reformatting Jira issues (including Bugs), writing ticket descriptions or comments, linking dependencies, ranking backlog order, or submitting descriptions or comments via the Jira Cloud REST API.
 ---
 
 # Jira Tickets
 
 ## Writing documents and tickets
 
-All descriptions produced as documents, notes, specifications, or Jira tickets must be **maximally concise** — no filler, repetition, or vague generalities. Every sentence should carry concrete information. Prefer short sentences, bullet lists, and precise wording over narrative prose.
+All descriptions produced as documents, notes, specifications, or Jira tickets must be concrete. No filler, no repeated sentences, and no vague wording such as "improve performance". Every sentence carries a fact, a name, a number, or an example. Do not delete a fact, a measured number, a contract example, or a diagram to make the description shorter. Short sentences and bullet lists are for scanning, not for omitting the spec.
 
 Wrap all code-like text in inline code marks: variable names, field names, table/column names, API paths, GraphQL types, enum values, file paths, config keys, CLI flags, and similar identifiers (e.g. `artifacts`, `ArtifactMode`, `/data/graphql`, `customfield_10010`). In ADF descriptions, use the `code` text mark — not bare text or HTML.
 
@@ -63,6 +63,8 @@ Auth: Basic auth with `JIRA_USERNAME` + `JIRA_API_TOKEN` from the `mcp-atlassian
 | `- [ ] Criterion` | `taskList` → `taskItem` attrs `state: "TODO"` (each needs a unique `localId`); **`taskItem.content` is inline `text` nodes — do not wrap in `paragraph`** (paragraph wrapper returns `INVALID_INPUT`) |
 | `- [x] Criterion` | same `taskItem` with `state: "DONE"`; keep the existing `localId` when flipping a box |
 | Inline code (names, paths, types) | `text` with `code` mark — e.g. `artifacts`, `ArtifactMode`, `/data/graphql` |
+| Contract example (JSON, SQL, file schema) | `codeBlock` with `attrs.language` (`json`, `sql`, `text`) and one `text` child |
+| Diagram | `codeBlock` with `attrs.language` `mermaid`, unless the user named another drawing tool for this ticket |
 
 Root document: `{"version": 1, "type": "doc", "content": [...]}`.
 
@@ -88,9 +90,10 @@ Use the same ADF node rules as descriptions.
 Auth and site base are the same as descriptions (`JIRA_URL` / `JIRA_USERNAME` /
 `JIRA_API_TOKEN`).
 
-Keep the description concise and stable. Put detailed execution guidance or a
-long agent handoff in one structured ADF comment when it would make the
-description unwieldy.
+The description is the spec. Keep it stable after create, but do not move the
+target contract out of it. A comment is for later progress only. Target JSON,
+SQL DDL, file layout, and the explanation of a non-obvious header or footer
+belong in the description, not in a follow-up comment.
 
 Progress / status / handoff comment **content** (when to post, slice bars,
 sections) and **when** to flip acceptance-criteria checkboxes are owned by
@@ -335,6 +338,37 @@ Use `I want` for a single person or user perspective; `We want` when the ticket 
 
 The formula must answer **why** the work is needed — not only **what** should be done.
 
+### Description depth (Stories and Tasks)
+
+Bugs stay problem-first. Do not add this section's examples to a Bug unless the defect is a wrong message, table, or file shape.
+
+A Story or Task that defines a data shape, a pipeline, or a migration is the spec. After the user story, include every section below that applies. Skip a section only when the ticket has no such boundary. Do not cite a project, a ticket, or a product as the example of this shape. The sections themselves are the bar.
+
+- **Current state.** The live resource, topic, and table names from the ticket's own system, plus one or two measured facts. Not a slogan.
+- **Target contract.** What stays, what is new, and what must not change: ids, history, and the meaning of null.
+- **Same record, every boundary.** When a message, table, or file shape changes, show one concrete record in each shape that exists: the message body, the SQL DDL, and the file schema. An encoded value in the example must decode to the same value written next to it. Say which fields the pipeline adds and which are absent from the source message.
+- **Field-by-field explanation.** Under any footer, header, or metadata object a reader could misread. Say which field describes the whole file, which field describes one row, the value order, and what a missing key defaults to.
+- **Gap before the change.** Required for a migration. A three-column list: today's gap, the work that closes it, and the fixture result that must pass before production data moves. Name the tickets that already own a generic piece and say this ticket consumes them.
+- **Acceptance criteria** that check those examples. "The feature works" is not a criterion.
+
+Place these sections after the user story and before `# References`. `# Acceptance Criteria` stays last.
+
+### Diagrams
+
+Add one diagram when the ticket has more than one system or a before/after flow. A pipeline is a flowchart. Use a sequence diagram only when the order of calls is the point. One diagram is enough: producer to topic to stored file to the query, or the migration cutover. In the ticket, node labels use that ticket's own component names. In this skill, the sample stays generic.
+
+The user may name the drawing tool for that ticket. Use that tool when they do. Do not pick a different tool on your own.
+
+Default: Jira issue descriptions do not render Mermaid. Put the diagram in an ADF `codeBlock` with `language: mermaid` anyway, so the structure is in the ticket and can be pasted into a renderer. Do not skip the diagram because it will not draw inline.
+
+```mermaid
+flowchart LR
+  producer[Producer] --> topic[Topic]
+  topic --> stored[Stored file]
+  stored --> view[Serving view]
+  recent[Recent store] --> view
+```
+
 ### Evidence (warnings, logs, traces)
 
 When the user provides diagnostic output that motivates the ticket — warnings, stack traces, log excerpts, exception dumps, failing assertions, or similar — include it in the description under a level-one heading after the opening (user story for Stories/Tasks, or the Bug problem statement) and before References:
@@ -453,7 +487,10 @@ Use a Bug user story instead of the problem-first opening only when it is natura
 - [ ] Summary starts with an action verb (`Implement`, `Check`, `Validate`, `Research`, `Fix`, etc.)
 - [ ] Description submitted via REST API v3 as ADF — not via MCP description field
 - [ ] Rich comments submitted via REST API v3 as ADF — not MCP Markdown/wiki
-- [ ] Description is concise with high information density — no fluff
+- [ ] Description is concrete — no filler; a fact, example, or diagram is not cut to save space
+- [ ] **Stories/Tasks that change a message, table, or file:** the description shows one record at each boundary (JSON, DDL, file schema) and explains any footer or header field by field
+- [ ] **Migrations:** a gap list says what fails today, what closes it, and what the fixture must prove before production data moves
+- [ ] **More than one system, or a before/after flow:** the description contains one diagram; a Mermaid `codeBlock` unless the user named another tool
 - [ ] Issue type chosen correctly: `Bug` for defects; Story/Task schema for feature/work items
 - [ ] **Stories/Tasks:** description starts with `**As a**...` / `**I want**...` / `**So that**...` with no preceding heading
 - [ ] **Stories/Tasks:** user story labels use `strong` marks in ADF; label + text on one line; one ADF paragraph with `hardBreak` between lines; explains business rationale
